@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초등 곱셈 연습지 (A4 한 장 최적화)</title>
+    <style>
+        /* A4 규격 및 인쇄 여백 설정 */
+        @page {
+            size: A4;
+            margin: 15mm; /* 상하좌우 여백을 15mm로 고정 */
+        }
+
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f0f0;
+        }
+
+        /* 컨트롤 영역 (인쇄 시 숨김) */
+        #controls {
+            text-align: center;
+            padding: 15px;
+            background: #333;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+        #problemCount { padding: 5px; width: 50px; text-align: center; }
+        button { padding: 8px 16px; cursor: pointer; border-radius: 5px; border: none; font-weight: bold; }
+        .gen-btn { background: #4caf50; color: white; }
+        .ans-btn { background: #ff9800; color: white; }
+        .print-btn { background: #2196f3; color: white; }
+
+        /* 인쇄 영역 */
+        #print-area {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 10mm 15mm;
+            background: white;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-title {
+            text-align: center;
+            font-size: 36px; /* 크기 약간 축소 */
+            font-weight: 900;
+            margin-bottom: 5px;
+            letter-spacing: 15px;
+            border-bottom: 3px solid #000;
+        }
+
+        .info-box {
+            display: flex;
+            justify-content: flex-end;
+            gap: 20px;
+            font-size: 15px;
+            margin-bottom: 30px;
+            padding: 5px 0;
+        }
+
+        /* 문제 그리드: 한 줄에 4개 */
+        #worksheet {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            column-gap: 10px;
+            row-gap: 50px; /* 20문제(5줄) 기준 한 장에 쏙 들어가는 간격 */
+        }
+
+        .problem-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 90px; /* 문제 높이 고정 */
+        }
+
+        .problem-number {
+            font-size: 13px;
+            color: #777;
+            width: 100%;
+            text-align: left;
+            margin-bottom: 5px;
+        }
+
+        /* 가로셈 글자 크기 조정 */
+        .horizontal-box {
+            font-size: 22px; 
+            white-space: nowrap;
+            margin-top: 15px;
+        }
+
+        /* 세로셈 스타일 및 글자 크기 조정 */
+        .vertical-box {
+            font-size: 26px;
+            text-align: right;
+            width: 60px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 3px;
+            position: relative;
+        }
+        .vertical-box .operator {
+            position: absolute;
+            left: -15px;
+            bottom: 3px;
+            font-size: 20px;
+        }
+
+        /* 정답 스타일 */
+        .answer { color: #d32f2f; font-weight: bold; display: none; }
+        .v-answer { position: absolute; top: 105%; right: 0; font-size: 22px; }
+
+        @media print {
+            body { background: none; }
+            #controls { display: none; }
+            #print-area { margin: 0; width: 100%; padding: 0; }
+            .page-title { margin-top: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="controls">
+    <label>문제 수:</label>
+    <input type="number" id="problemCount" value="20" min="4" step="4">
+    <button class="gen-btn" onclick="generate()">문제 생성</button>
+    <button class="ans-btn" onclick="toggleAnswers()">정답 토글</button>
+    <button class="print-btn" onclick="window.print()">인쇄하기</button>
+</div>
+
+<div id="print-area">
+    <div class="page-title">곱 셈</div>
+    <div class="info-box">
+        <span>날짜: &nbsp;&nbsp;&nbsp;&nbsp;년 &nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;일</span>
+        <span>이름: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+    </div>
+    <div id="worksheet"></div>
+</div>
+
+<script>
+    let isAnswerVisible = false;
+
+    function generate() {
+        const worksheet = document.getElementById('worksheet');
+        const totalCount = parseInt(document.getElementById('problemCount').value) || 20;
+        worksheet.innerHTML = ''; 
+        isAnswerVisible = false;
+
+        const half = Math.ceil(totalCount / 2);
+
+        for (let i = 1; i <= totalCount; i++) {
+            const isVertical = (i > half); // 절반은 가로셈, 절반은 세로셈
+            createProblem(i, isVertical);
+        }
+
+        // 20문제일 때 가장 예쁘게 보이도록 간격 자동 조정
+        if (totalCount <= 20) {
+            worksheet.style.rowGap = "65px";
+        } else if (totalCount <= 32) {
+            worksheet.style.rowGap = "40px";
+        } else {
+            worksheet.style.rowGap = "25px";
+        }
+    }
+
+    function createProblem(num, isVertical) {
+        const worksheet = document.getElementById('worksheet');
+        const n1 = Math.floor(Math.random() * 9) + 1;
+        const n2 = Math.floor(Math.random() * 9) + 1;
+        const result = n1 * n2;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'problem-wrapper';
+        
+        let html = `<div class="problem-number">(${num})</div>`;
+        if (isVertical) {
+            html += `
+                <div class="vertical-box">
+                    <div>${n1}</div>
+                    <div><span class="operator">×</span>${n2}</div>
+                    <div class="answer v-answer">${result}</div>
+                </div>`;
+        } else {
+            html += `<div class="horizontal-box">${n1} × ${n2} = <span class="answer">${result}</span></div>`;
+        }
+
+        wrapper.innerHTML = html;
+        worksheet.appendChild(wrapper);
+    }
+
+    function toggleAnswers() {
+        const answers = document.querySelectorAll('.answer');
+        isAnswerVisible = !isAnswerVisible;
+        answers.forEach(ans => ans.style.display = isAnswerVisible ? 'inline-block' : 'none');
+    }
+
+    window.onload = generate;
+</script>
+
+</body>
+</html>
